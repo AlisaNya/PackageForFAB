@@ -113,6 +113,10 @@ If you add a new top-level folder to your plugin, add its name to `$IncludeFolde
 | "is not valid SemVer" | Use `MAJOR.MINOR.PATCH`, e.g. `1.2.0` |
 | Some folder is missing in the archive | Add it to `$IncludeFolders` |
 
+## Copyright
+
+for customization Copyright string - change this in PackageForFab.ps1 file : $CopyrightLine = '// Copyright 2026 YourSellerName. All Rights Reserved.'
+
 ## License
 
 Choose and add a license file for your repository (for example MIT). Note that `LICENSE*` in the plugin root is packed into the archive.

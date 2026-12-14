@@ -113,6 +113,10 @@ Done.
 | "is not valid SemVer" | Используй `MAJOR.MINOR.PATCH`, например `1.2.0` |
 | В архиве нет какой-то папки | Добавь её в `$IncludeFolders` |
 
+## Копирайт
+
+для кастомизации строки Copyright - измените в этом PackageForFab.ps1 файле : $CopyrightLine = '// Copyright 2026 ВашеИмяПродавцаНаFAB. All Rights Reserved.'
+
 ## Лицензия
 
 Выбери лицензию и добавь файл лицензии в репозиторий (например, MIT). Учти, что `LICENSE*` из корня плагина попадает в архив.
