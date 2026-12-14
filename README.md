@@ -14,7 +14,7 @@ You develop the plugin with a plain `.uplugin` (no platform lists, no pinned eng
 
 For every engine version you enter, the script:
 
-1. **Builds a clean staging copy** of the plugin in a temporary folder. Only an allow-list of folders and files is copied; build output (`Binaries`, `Intermediate`, `Saved`), `.git`, `.vs`, `.idea` and the script files themselves are left out.
+1. **Builds a clean staging copy** of the plugin in a temporary folder. Only an allow-list of folders and files is copied; build output (`Binaries`, `Intermediate`, `Saved`), `.git`, `.vs`, `.idea` and the script itself themselves are left out.
 2. **Generates `Config/FilterPlugin.ini`.** Every file or folder outside the standard plugin structure (for example `README.md`, `Docs/`) is listed in it. `Config/` is created if it does not exist. If there is nothing outside the standard structure, no file is created.
 3. **Patches the `.uplugin` in the copy** (your original is never modified):
    - `EngineVersion` → `<major>.<minor>.0`
@@ -38,13 +38,12 @@ Inside the ZIP the files lie in a `<PluginName>/` folder, with forward slashes i
 
 ## Installation
 
-Copy two files into the **root of your plugin**, next to the `.uplugin`:
+Copy one file, `PackageForFab.bat`, into the **root of your plugin**, next to the `.uplugin`. The PowerShell code is embedded in it:
 
 ```
 MyPlugin/
 ├─ MyPlugin.uplugin
-├─ PackageForFab.bat      <-- add
-├─ PackageForFab.ps1      <-- add
+├─ PackageForFab.bat      <-- add (single file)
 ├─ Source/
 ├─ Content/
 └─ ...
@@ -76,13 +75,13 @@ Done.
 |---|---|
 | `*.uplugin` | `Binaries/`, `Intermediate/`, `Saved/` |
 | `Config/`, `Content/`, `Resources/`, `Source/`, `Shaders/`, `Docs/` | `.git/`, `.vs/`, `.idea/` |
-| `README*`, `LICENSE*`, `NOTICE*` | the script files, any other root files |
+| `README*`, `LICENSE*`, `NOTICE*` | the script itself, any other root files |
 
 Folders in the *Standard* set (`Config`, `Content`, `Resources`, `Source`, `Shaders`, `Binaries`, `Intermediate`) are not written to `FilterPlugin.ini`; everything else that ends up in the archive root is.
 
 ## Configuration
 
-All settings are at the top of `PackageForFab.ps1`:
+All settings are at the top of the PowerShell part of `PackageForFab.bat` (open it in a text editor):
 
 | Variable | Purpose |
 |---|---|
@@ -107,7 +106,7 @@ If you add a new top-level folder to your plugin, add its name to `$IncludeFolde
 
 | Problem | What to do |
 |---|---|
-| Window closes immediately | Run `PackageForFab.ps1` from a PowerShell console to see the error |
+| Window closes immediately | Run `PackageForFab.bat` from a `cmd` console to see the error |
 | "No .uplugin found" | The files must be in the plugin root next to the `.uplugin` |
 | "Bad engine version" | Use the form `5.7`, not `5.7.0` |
 | "is not valid SemVer" | Use `MAJOR.MINOR.PATCH`, e.g. `1.2.0` |
