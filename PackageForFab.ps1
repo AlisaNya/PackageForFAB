@@ -6,8 +6,10 @@
   Place this file and PackageForFab.bat in the plugin root (next to the .uplugin).
   The source .uplugin is never modified. For each requested engine version the script:
     1. builds a clean staging copy (only allow-listed folders/files, no Binaries/Intermediate/Saved);
-    2. patches the staged .uplugin (EngineVersion, Version, VersionName, Win64 everywhere);
-    3. writes <EngineVersion>_<PluginName>_<SemVer>.zip next to the plugin folder.
+    2. generates Config/FilterPlugin.ini (creating Config if needed) listing every file/folder
+       outside the standard structure (e.g. README, Docs); an existing one in the staged copy is replaced;
+    3. patches the staged .uplugin (EngineVersion, Version, VersionName, Win64 everywhere);
+    4. writes <EngineVersion>_<PluginName>_<SemVer>.zip next to the plugin folder.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +20,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $IncludeFolders = @('Config', 'Content', 'Resources', 'Source', 'Docs', 'Shaders')
 $IncludeFilePatterns = @('*.uplugin', 'README*', 'LICENSE*', 'NOTICE*')
 $ExcludeDirNames = @('Binaries', 'Intermediate', 'Saved', '.git', '.vs', '.idea')
+$StandardEntries = @('Config', 'Content', 'Resources', 'Source', 'Shaders', 'Binaries', 'Intermediate')
 $Platform = 'Win64'
 $ZipRootFolderName = $true   # put files inside a <PluginName>/ folder in the ZIP
 # -------------------------------------------------------------------------------------------
@@ -93,6 +96,22 @@ foreach ($engine in $versions) {
             Get-ChildItem -LiteralPath $PluginDir -Filter $pattern -File | ForEach-Object {
                 Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stage $_.Name)
             }
+        }
+
+        # Generate Config/FilterPlugin.ini listing everything outside the standard plugin structure
+        $nonStandard = @()
+        foreach ($item in Get-ChildItem -LiteralPath $stage -Force) {
+            if ($StandardEntries -contains $item.Name) { continue }
+            if (-not $item.PSIsContainer -and $item.Extension -ieq '.uplugin') { continue }
+            if ($item.PSIsContainer) { $nonStandard += "/$($item.Name)/..." }
+            else { $nonStandard += "/$($item.Name)" }
+        }
+        if ($nonStandard.Count -gt 0) {
+            $configDir = Join-Path $stage 'Config'
+            if (-not (Test-Path -LiteralPath $configDir)) { New-Item -ItemType Directory -Force -Path $configDir | Out-Null }
+            $filterText = "[FilterPlugin]`r`n" + ($nonStandard -join "`r`n") + "`r`n"
+            [IO.File]::WriteAllText((Join-Path $configDir 'FilterPlugin.ini'), $filterText, $utf8NoBom)
+            Write-Host ("    FilterPlugin.ini: " + ($nonStandard -join ', '))
         }
 
         # Patch the staged .uplugin only
