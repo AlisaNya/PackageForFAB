@@ -6,6 +6,7 @@
   Place this file and PackageForFab.bat in the plugin root (next to the .uplugin).
   The source .uplugin is never modified. For each requested engine version the script:
     1. builds a clean staging copy (only allow-listed folders/files, no Binaries/Intermediate/Saved);
+    1b. adds the copyright line to .h/.cpp files that do not have one (staged copy only);
     2. generates Config/FilterPlugin.ini (creating Config if needed) listing every file/folder
        outside the standard structure (e.g. README, Docs); an existing one in the staged copy is replaced;
     3. patches the staged .uplugin (EngineVersion, Version, VersionName, Win64 everywhere);
@@ -21,6 +22,9 @@ $IncludeFolders = @('Config', 'Content', 'Resources', 'Source', 'Docs', 'Shaders
 $IncludeFilePatterns = @('*.uplugin', 'README*', 'LICENSE*', 'NOTICE*')
 $ExcludeDirNames = @('Binaries', 'Intermediate', 'Saved', '.git', '.vs', '.idea')
 $StandardEntries = @('Config', 'Content', 'Resources', 'Source', 'Shaders', 'Binaries', 'Intermediate')
+$CopyrightLine = '// Copyright 2026 UnrealEssence. All Rights Reserved.'
+$CopyrightExtensions = @('.h', '.cpp')   # files that must carry the line
+$CopyrightScanLines = 10                  # a file with "copyright" in its first N lines is left as is
 $Platform = 'Win64'
 $ZipRootFolderName = $true   # put files inside a <PluginName>/ folder in the ZIP
 # -------------------------------------------------------------------------------------------
@@ -97,6 +101,22 @@ foreach ($engine in $versions) {
                 Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stage $_.Name)
             }
         }
+
+        # Add the copyright line to source files that lack one (staged copy only)
+        $added = 0
+        foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File -Force) {
+            if ($CopyrightExtensions -notcontains $file.Extension.ToLowerInvariant()) { continue }
+            $bytes = [IO.File]::ReadAllBytes($file.FullName)
+            $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+            $text = [IO.File]::ReadAllText($file.FullName)
+            $head = ($text -split "\r?\n" | Select-Object -First $CopyrightScanLines) -join "`n"
+            if ($head -match '(?i)copyright') { continue }
+            $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+            $newText = $CopyrightLine + $nl + $nl + $text
+            [IO.File]::WriteAllText($file.FullName, $newText, (New-Object System.Text.UTF8Encoding($hasBom)))
+            $added++
+        }
+        if ($added -gt 0) { Write-Host "    Copyright line added to $added file(s)" }
 
         # Generate Config/FilterPlugin.ini listing everything outside the standard plugin structure
         $nonStandard = @()
